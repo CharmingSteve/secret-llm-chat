@@ -1,0 +1,97 @@
+name: secret-llm-chat
+
+services:
+  api:
+    image: ghcr.io/danny-avila/librechat:latest
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      LIBRECHAT_TEMP_CREDENTIALS_PATH: /app/data/.env.temp
+      NODE_OPTIONS: --max-old-space-size=1536
+    ports:
+      - "127.0.0.1:3080:3080"
+    networks:
+      - egress
+      - backend
+    mem_limit: 2g
+    mem_reservation: 512m
+    cpus: "2.0"
+    pids_limit: 300
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /app/data:rw,noexec,nosuid,nodev,size=64m,mode=0700
+      - /app/api/logs:rw,noexec,nosuid,nodev,size=32m,mode=0700
+      - /app/client/public/images:rw,noexec,nosuid,nodev,size=32m,mode=0755
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml:ro
+    logging:
+      driver: "none"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:3080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  mongodb:
+    image: mongo:7
+    pull_policy: always
+    restart: unless-stopped
+    command:
+      - mongod
+      - --noauth
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB
+      - "0.5"
+      - --wiredTigerEngineConfigString=checkpoint=(wait=300)
+    mem_limit: 900m
+    mem_reservation: 256m
+    cpus: "1.5"
+    pids_limit: 200
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-/mnt/secure-chat/mongodb}
+        target: /data/db
+    logging:
+      driver: "none"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' localhost:27017/admin | grep -q 1
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+networks:
+  egress: {}
+  backend:
+    internal: true

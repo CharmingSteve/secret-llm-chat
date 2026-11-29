@@ -1,0 +1,62 @@
+name: Pull and deploy on Raspberry Pi
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secret-llm-chat-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on:
+      - self-hosted
+      - linux
+      - arm64
+      - pi
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          clean: true
+          persist-credentials: false
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .env
+          python3 -c 'import yaml; d=yaml.safe_load(open("librechat.yaml")); assert d["version"] == "1.3.19"; assert set(d["endpoints"]) == {"bedrock"}; assert d["fileConfig"]["serverFileSizeLimit"] == 0; assert d["interface"]["webSearch"] is False'
+          docker compose config --quiet
+      - name: Refuse a locked or unencrypted data mount
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount_source="$(findmnt -no SOURCE -T /mnt/secure-chat)"
+          test "$mount_source" = "/dev/mapper/secure_chat"
+          test "$(findmnt -no TARGET -T /mnt/secure-chat)" = "/mnt/secure-chat"
+          test "$(lsblk -no TYPE "$mount_source" | head -n 1)" = "crypt"
+          test -d /mnt/secure-chat/mongodb
+      - name: Pull and restart the stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans
+      - name: Verify zero-logging and encrypted storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/verify-zero-logs.sh
+      - name: Prune dangling images
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image prune -f

@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOnlyBedrockInferenceAndDiscovery",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream",
+        "bedrock:ListFoundationModels",
+        "bedrock:ListInferenceProfiles"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/*",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::inference-profile/*",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${AWS_ACCOUNT_ID}:inference-profile/*"
+      ]
+    }
+  ]
+}
