@@ -41,5 +41,6 @@ config = json.load(sys.stdin)
 mounts = config["services"]["mongodb"]["volumes"]
 if not any(mount.get("type") == "bind" and mount.get("source") == "/mnt/secure-chat/mongodb" and mount.get("target") == "/data/db" for mount in mounts):
     sys.exit("ERROR: MongoDB must use the encrypted database directory.")'
+./scripts/pull-local-model.sh
 docker compose pull --quiet
 docker compose up -d --wait --wait-timeout 300 --pull never
