@@ -40,7 +40,7 @@ stack contains only `api` and `mongodb`.
 On GitHub:
 
 1. Enable **Settings > Code security > Secret scanning** and **Push protection**.
-2. Protect `main` and require the Secret scanning workflow and reviews.
+2. Protect `main` and require pull requests and the Secret scanning workflow.
 3. Restrict Actions permissions and workflow dispatch to administrators.
 
 In every clone:
