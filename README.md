@@ -244,12 +244,17 @@ Select **Ollama / Local Llama 3.2 3B** in LibreChat to use
 `huihui_ai/llama3.2-abliterate:3b` locally instead of Bedrock. The Q4_K_M model
 is approximately 2.2 GB and runs on the Pi's CPU; responses can be slow. Its
 context defaults to 2,048 tokens to reduce memory use, and only one generation
-runs at a time. It does not have a separate thinking mode. This model is an
-experimental third-party modification, not a guarantee of response quality.
+runs at a time. It does not have a separate thinking mode.
 
-The deployment script downloads and verifies the pinned model manifest on first
-use. The temporary downloader has internet access only while retrieving model
-files; the running Ollama service uses an internal Docker network and cloud
+The **Ollama Qwen / Local Qwen** endpoint also offers the abliterated
+Qwen3 1.7B (about 1.1 GB) and Qwen3.5 2B (about 1.9 GB) models, with thinking
+disabled. Only one model is kept loaded at a time; switching models requires
+loading the new one. These are experimental third-party modifications, not a
+guarantee of response quality.
+
+The deployment script downloads the models and verifies their pinned manifests
+on first use. The temporary downloader has internet access only while retrieving
+model files; the running Ollama service uses an internal Docker network and cloud
 features are disabled. Model files are stored under `data/ollama` on the host
 and bind-mounted into Ollama at `/models`, so they survive container recreation.
 The host filesystem is unencrypted; chat history remains in encrypted MongoDB.

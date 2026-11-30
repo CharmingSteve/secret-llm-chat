@@ -59,3 +59,15 @@ endpoints:
         fetch: false
       titleConvo: false
       modelDisplayLabel: Local Llama 3.2 3B
+    - name: Ollama Qwen
+      apiKey: ollama
+      baseURL: http://ollama:11434/v1/
+      models:
+        default:
+          - huihui_ai/qwen3-abliterated:1.7b
+          - huihui_ai/qwen3.5-abliterated:2b
+        fetch: false
+      addParams:
+        reasoning_effort: none
+      titleConvo: false
+      modelDisplayLabel: Local Qwen
