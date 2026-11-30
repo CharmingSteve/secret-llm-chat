@@ -240,17 +240,24 @@ remain usable until it expires or is revoked.
 
 ### Local model
 
-Select **Ollama / Local Llama 3.2 3B** in LibreChat to use
-`huihui_ai/llama3.2-abliterate:3b` locally instead of Bedrock. The Q4_K_M model
-is approximately 2.2 GB and runs on the Pi's CPU; responses can be slow. Its
-context defaults to 2,048 tokens to reduce memory use, and only one generation
-runs at a time. It does not have a separate thinking mode.
+Open LibreChat at `http://<pi-hostname>:3080`, sign in, and start a new chat.
+Choose an endpoint and model in the model selector:
 
-The **Ollama Qwen / Local Qwen** endpoint also offers the abliterated
-Qwen3 1.7B (about 1.1 GB) and Qwen3.5 2B (about 1.9 GB) models, with thinking
-disabled. Only one model is kept loaded at a time; switching models requires
-loading the new one. These are experimental third-party modifications, not a
-guarantee of response quality.
+| Endpoint | Model | Approximate size | Short Pi 4 test |
+| --- | --- | --- | --- |
+| Ollama / Local Llama 3.2 3B | `huihui_ai/llama3.2-abliterate:3b` | 2.2 GB | 0.8–1.2 tokens/sec |
+| Ollama Qwen / Local Qwen | `huihui_ai/qwen3-abliterated:1.7b` | 1.1 GB | 1.2–1.5 tokens/sec |
+| Ollama Qwen / Local Qwen | `huihui_ai/qwen3.5-abliterated:2b` | 1.9 GB | about 1.2 tokens/sec |
+
+These are short tests on an 8 GB Pi 4, not comprehensive quality benchmarks;
+speed varies with prompt length and system load. The models are experimental
+third-party modifications, not a guarantee of response quality. Thinking is
+disabled for both Qwen models; Llama has no separate thinking mode.
+
+Models run on the Pi's CPU with a default 2,048-token context. Only one model is
+kept loaded and one generation runs at a time; switching models requires loading
+the new one. Existing chats may retain their original model, so start a new
+chat when changing models.
 
 The deployment script downloads the models and verifies their pinned manifests
 on first use. The temporary downloader has internet access only while retrieving
