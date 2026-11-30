@@ -3,7 +3,12 @@ set -Eeuo pipefail
 umask 077
 
 readonly USER_NAME="${BEDROCK_IAM_USER:-librechat-bedrock-svc}"
+readonly ROLE_NAME="${BEDROCK_IAM_ROLE:-librechat-pi-bedrock}"
 readonly POLICY_NAME="LibreChatBedrockInvokeOnly"
+[[ "$USER_NAME" =~ ^[A-Za-z0-9+=,.@_-]{1,64}$ && "$ROLE_NAME" =~ ^[A-Za-z0-9+=,.@_-]{1,64}$ ]] || {
+  echo "ERROR: IAM user and role names contain invalid characters." >&2
+  exit 1
+}
 POLICY_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/iam-policy-bedrock.json"
 readonly POLICY_FILE
 
@@ -23,38 +28,64 @@ readonly region="${BEDROCK_AWS_DEFAULT_REGION:-$(aws configure get region)}"
   exit 1
 }
 
+printf 'Available Mistral, DeepSeek, Qwen and Z.AI models in %s:\n' "$region"
+aws bedrock list-foundation-models --region "$region" --output json |
+  jq -r '.modelSummaries[] |
+    select(.providerName == "Mistral AI" or .providerName == "DeepSeek" or .providerName == "Qwen" or .providerName == "Z.AI") |
+    select(.modelLifecycle.status == "ACTIVE") |
+    [.modelId, .modelName] | @tsv'
+printf '%s\n' \
+  'Review model pricing and license terms, then use an authorized admin identity' \
+  'to invoke each chosen model in the Bedrock console to initiate any subscription.' \
+  'The runtime service user is not granted Marketplace subscription permissions.'
+
 policy_document="$(sed \
-  -e "s/\${AWS_ACCOUNT_ID}/${account_id}/g" \
   -e "s/\${BEDROCK_AWS_DEFAULT_REGION}/${region}/g" \
   "$POLICY_FILE")"
 tmp_policy="$(mktemp)"
-trap 'rm -f "$tmp_policy"' EXIT
+tmp_trust="$(mktemp)"
+tmp_assume="$(mktemp)"
+tmp_error="$(mktemp)"
+trap 'rm -f "$tmp_policy" "$tmp_trust" "$tmp_assume" "$tmp_error"' EXIT
 printf '%s\n' "$policy_document" >"$tmp_policy"
 jq -e . "$tmp_policy" >/dev/null
 
-if ! aws iam get-user --user-name "$USER_NAME" >/dev/null 2>&1; then
+user_exists="$(aws iam list-users --query "Users[?UserName=='$USER_NAME'].UserName | [0]" --output text)"
+if [[ "$user_exists" == "None" ]]; then
   aws iam create-user --user-name "$USER_NAME" >/dev/null
 fi
-aws iam put-user-policy \
-  --user-name "$USER_NAME" \
-  --policy-name "$POLICY_NAME" \
-  --policy-document "file://$tmp_policy" >/dev/null
+user_arn="arn:aws:iam::${account_id}:user/${USER_NAME}"
+role_arn="arn:aws:iam::${account_id}:role/${ROLE_NAME}"
+jq -n --arg user "$user_arn" \
+  '{Version:"2012-10-17",Statement:[{Effect:"Allow",Principal:{AWS:$user},Action:"sts:AssumeRole"}]}' >"$tmp_trust"
+jq -n --arg role "$role_arn" \
+  '{Version:"2012-10-17",Statement:[{Effect:"Allow",Action:"sts:AssumeRole",Resource:$role}]}' >"$tmp_assume"
 
-access_key_count="$(aws iam list-access-keys --user-name "$USER_NAME" \
-  --query 'length(AccessKeyMetadata)' --output text)"
-if ((access_key_count == 0)); then
-  credentials_json="$(aws iam create-access-key --user-name "$USER_NAME")"
-  access_key="$(jq -er '.AccessKey.AccessKeyId' <<<"$credentials_json")"
-  secret_key="$(jq -er '.AccessKey.SecretAccessKey' <<<"$credentials_json")"
-  unset credentials_json
-  printf '\nPaste these one-time values into the Pi-only .env; they are never written here.\n'
-  printf '\nBEDROCK_AWS_ACCESS_KEY_ID=%s\nBEDROCK_AWS_SECRET_ACCESS_KEY=%s\n\n' "$access_key" "$secret_key"
-  unset access_key secret_key
-elif ((access_key_count == 1)); then
-  printf 'IAM user and policy are configured; one access key already exists and cannot be shown again.\n'
+role_exists="$(aws iam list-roles --query "Roles[?RoleName=='$ROLE_NAME'].RoleName | [0]" --output text)"
+if [[ "$role_exists" == "None" ]]; then
+  created=false
+  for attempt in 1 2 3 4 5; do
+    if aws iam create-role --role-name "$ROLE_NAME" \
+      --assume-role-policy-document "file://$tmp_trust" > /dev/null 2>"$tmp_error"; then
+      created=true
+      break
+    fi
+    if ! grep -q 'Invalid principal in policy' "$tmp_error" || [[ "$attempt" == 5 ]]; then
+      cat "$tmp_error" >&2
+      exit 1
+    fi
+    printf 'Waiting for IAM user propagation (attempt %s of 5).\n' "$attempt" >&2
+    sleep 3
+  done
+  [[ "$created" == true ]] || exit 1
 else
-  echo "ERROR: More than one access key exists; remove the obsolete key before continuing." >&2
-  exit 1
+  aws iam update-assume-role-policy --role-name "$ROLE_NAME" \
+    --policy-document "file://$tmp_trust"
 fi
+aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name "$POLICY_NAME" \
+  --policy-document "file://$tmp_policy"
+aws iam put-user-policy --user-name "$USER_NAME" --policy-name "AssumeLibreChatBedrockRole" \
+  --policy-document "file://$tmp_assume"
 
-printf 'Set BEDROCK_AWS_DEFAULT_REGION=%s, enable required models, and verify Bedrock model invocation logging is OFF.\n' "$region"
+printf 'Configured IAM user %s and Bedrock role %s in %s.\n' "$USER_NAME" "$ROLE_NAME" "$region"
+printf '%s\n' 'Create and transfer an access key securely; it is not printed by this script.'

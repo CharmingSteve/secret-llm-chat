@@ -1,12 +1,11 @@
-# Private LibreChat on a Raspberry Pi
+# Private LibreChat on ARM64 Linux
 
-An ARM64, Bedrock-only LibreChat deployment for a 4 GB Raspberry Pi. The Pi OS
-and boot partition remain unencrypted; only MongoDB is stored in a LUKS2
-loopback volume. LibreChat, MongoDB, and the optional Actions runner discard
-container logs.
+An ARM64, Bedrock-only LibreChat deployment for Raspberry Pi. MongoDB data is
+stored in a LUKS2 volume; the OS, boot partition, and `.env` are not encrypted.
+LibreChat and MongoDB discard container logs.
 
 > **Public repository warning:** Never commit `.env`, cloud credentials, private
-> keys, runner tokens, WireGuard keys, passwords, account identifiers, or
+> keys, WireGuard keys, passwords, account identifiers, or
 > deployment-specific values. Enable GitHub Secret Scanning and Push Protection,
 > protect `main`, and install the local hook in every clone.
 
@@ -18,17 +17,12 @@ Client devices
 WireGuard VPN (recommended)
       |
       v
-+------------ 4 GB Raspberry Pi ----------------------------------+
-| Unencrypted Raspberry Pi OS                                       |
-| - /var/log and /tmp on tmpfs; ZRAM instead of disk swap             |
-| - pull-based, self-hosted GitHub Actions runner                    |
-|                                                                    |
-| LibreChat 127.0.0.1:3080 <-------> MongoDB                         |
-|                                      |                             |
-|                           /mnt/secure-chat/mongodb                 |
-|                                      |                             |
-|                       LUKS2 /opt/secure-chat.luks                  |
-|                       (MongoDB only, never the OS)                  |
++------------ Raspberry Pi -----------------------------------------+
+| LibreChat (LAN:3080) <-------> MongoDB (CPU emulated on Pi 4)      |
+|                                    |                              |
+|                         /mnt/secure-chat/mongodb                  |
+|                                    |                              |
+|                       LUKS2 /opt/secure-chat.luks                 |
 +-------------------------------------------------------------------+
       |
       | outbound Bedrock inference
@@ -36,10 +30,10 @@ WireGuard VPN (recommended)
 Amazon Bedrock
 ```
 
-Only the loopback API port is published. Access it through a WireGuard VPN or a
-local reverse proxy managed outside this repository. Do not bind it to
-`0.0.0.0`. The stack contains only `api` and `mongodb`: no search, RAG, vector
-database, file store, image generation, or Alpaca component.
+The deployment script binds port 3080 to the default interface's private IPv4
+address, not all interfaces. HTTP does not encrypt passwords or chat traffic:
+use it only on a trusted LAN, or configure HTTPS through a reverse proxy. The
+stack contains only `api` and `mongodb`.
 
 ## 1. Protect the public repository
 
@@ -48,7 +42,6 @@ On GitHub:
 1. Enable **Settings > Code security > Secret scanning** and **Push protection**.
 2. Protect `main` and require the Secret scanning workflow and reviews.
 3. Restrict Actions permissions and workflow dispatch to administrators.
-4. Do not allow public pull requests to run on self-hosted runners.
 
 In every clone:
 
@@ -56,34 +49,29 @@ In every clone:
 ./scripts/install-git-hooks.sh
 ```
 
-The hook rejects staged `.env` files, runner state, AWS access keys, and private
+The hook rejects staged `.env` files, credential state, AWS access keys, and private
 key blocks. The included gitleaks workflow scans pushes and pull requests.
 Never force-add ignored files. A committed secret must be revoked and rotated;
 deleting it from a later commit does not erase it from Git history or old CI logs.
 
 ## 2. Flash and harden Raspberry Pi OS
 
-Flash official 64-bit Raspberry Pi OS Lite and configure SSH, a normal operator
-account, and reliable time. Install Docker Engine and Compose v2, clone this
-repository, and run:
+Install 64-bit Raspberry Pi OS, Docker Engine, and Compose v2. On Raspberry Pi 4,
+install the CPU emulator and YAML parser:
 
 ```bash
-sudo ./scripts/init-pi-host.sh
+sudo apt-get install -y qemu-user-static python3-yaml
 ```
 
-The script disables disk swap, configures ZRAM, mounts `/var/log` and `/tmp` on
-bounded `tmpfs`, sets `vm.swappiness=10`, and verifies Docker. Reboot once:
+MongoDB 5 and later do not officially support the Pi 4's ARMv8.0 CPU. This
+deployment runs MongoDB 7 with QEMU CPU emulation; it is slower and is not a
+MongoDB-supported production configuration.
 
-```bash
-findmnt /var/log /tmp
-swapon --show
-docker info
-```
+`scripts/init-pi-host.sh` optionally changes system-wide swap and logging. Review
+its effects before running it: Docker's `none` log driver alone does not make
+the host's logs or swap nonpersistent.
 
-`/var/log` must show `tmpfs`, and no disk-backed swap file or partition should be
-active. All containers use Docker's `none` log driver.
-
-## 3. Create the Bedrock-only IAM user
+## 3. Create the Bedrock IAM user and role
 
 Run AWS administration on a trusted workstation, not on the Pi:
 
@@ -92,18 +80,61 @@ aws sts get-caller-identity
 BEDROCK_AWS_DEFAULT_REGION=YOUR_AWS_REGION ./infra/setup-bedrock-iam.sh
 ```
 
-The script creates `librechat-bedrock-svc`, applies the inline policy, and creates
-one key only when none exists. New secret material is printed once; AWS cannot
-reveal an existing secret. Paste it only into the Pi's ignored `.env`.
+The script creates `librechat-bedrock-svc` and `librechat-pi-bedrock`. The user
+can assume only that role; the role can invoke only the models in the policy.
+The script does not create an access key. Create one separately and transfer its
+values securely to the Pi's ignored `.env`; AWS cannot reveal the secret again.
 
-The policy enumerates only the requested Bedrock operations and scopes resources
-to Bedrock model and inference-profile ARNs. Enable only the required models in
-Bedrock. Confirm that **Model Invocation Logging is OFF**. To remove the service
-account:
+Confirm that **Model Invocation Logging is OFF** in the configured region:
+
+```bash
+aws bedrock get-model-invocation-logging-configuration --region YOUR_AWS_REGION
+```
+
+An empty result means no Bedrock invocation log destination is configured.
+This setting is account-wide and can be changed by an administrator; CloudTrail
+and other AWS logging are separate. To remove the service user, its keys, and
+the role:
 
 ```bash
 ./infra/cleanup-bedrock-iam.sh
 ```
+
+### Model access and presets
+
+The configured models were checked in `us-east-1`: Mistral Large 3, GLM 5,
+DeepSeek V3.2, Qwen3 Next 80B, and Gemma 3 27B. AWS marked DeepSeek R1 and
+Llama 4 Maverick legacy and denied access because they had not recently been used
+by the account tested. Qwen3 235B Instruct and Gemma 4 were not in that region's
+catalog; the listed Qwen and Gemma models are substitutes. Verify availability
+for your region before changing the list:
+
+```bash
+aws bedrock list-foundation-models --region YOUR_AWS_REGION --output table
+aws bedrock list-inference-profiles --region YOUR_AWS_REGION --output table
+aws bedrock get-foundation-model-availability --region YOUR_AWS_REGION \
+  --model-id mistral.mistral-large-3-675b-instruct
+```
+
+The YAML omits `guardrailConfig`; this does not remove provider safeguards,
+account-level policies, or restrictions inherent to a model. Model access and
+responses vary by provider. First use of a third-party model can initiate a
+Marketplace subscription and accept its terms, and inference incurs charges.
+Review pricing and the provider license first. If activation is required, use an
+authorized administrator in the Bedrock console, not the runtime service user.
+AWS Marketplace permissions are not granted to the service user.
+The checked-in policy does not grant guardrail administration or invocation
+logging permissions, but does not explicitly deny them: another attached policy
+could grant them. The discovery APIs require wildcard resource permissions, which
+the restricted policy does not grant. Use the operator profile for discovery.
+Cross-region inference profiles also require permissions for their destination
+model ARNs; check those destinations and update the policy before using them.
+
+To save a creative-writing preset, select a model in LibreChat, open its
+parameters, and enter a neutral system prompt such as "Help me write fictional
+stories in a clear, matter-of-fact style." Save it as a preset and select it for
+new chats. Availability of default-preset controls depends on the LibreChat
+version. Existing conversations may retain their original model.
 
 ## 4. Create the MongoDB-only LUKS2 volume
 
@@ -113,10 +144,27 @@ Run once:
 sudo ./scripts/setup-luks-volume.sh
 ```
 
+When prompted to confirm formatting, type `YES` in uppercase. Typing `yes`
+aborts the operation. If setup is aborted, the script may leave an empty
+`/opt/secure-chat.luks` file; it will refuse to overwrite that file on a retry.
+Verify the file contains no data before removing it—never delete an existing
+encrypted volume to make the script run.
+
 This creates a sparse 4 GB `/opt/secure-chat.luks`, formats it as LUKS2 and ext4,
 opens it as `secure_chat`, and mounts it at `/mnt/secure-chat` with `noatime`.
 Store the passphrase only in an offline recovery process. Never place it in this
 repository, `.env`, a script, or GitHub Secrets.
+
+Give the MongoDB container's unprivileged user access to the mounted directory:
+
+```bash
+sudo chown 999:999 /mnt/secure-chat/mongodb
+```
+
+The database directory is bind-mounted into the container, so recreating a
+container or rebooting does not delete its data. Containers do not automatically
+start after reboot: this prevents them writing to an unencrypted directory while
+the LUKS volume is locked.
 
 After every reboot:
 
@@ -145,8 +193,23 @@ openssl rand -hex 16
 
 Use separate generated values for `JWT_SECRET`, `JWT_REFRESH_SECRET`,
 `CREDS_KEY`, and `CREDS_IV`; the last command produces the 16-byte IV value.
-Set the Bedrock region and service-account credentials. Set the two domain values
-to the HTTPS origin used by the VPN or reverse proxy.
+Set the Bedrock region, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and
+`BEDROCK_AWS_PROFILE=bedrock`; leave the `BEDROCK_AWS_ACCESS_KEY_ID` and
+`BEDROCK_AWS_SECRET_ACCESS_KEY` variables unset so the role profile is used.
+Set `BEDROCK_AWS_CONFIG_FILE=./.bedrock-aws-config` and create that ignored file
+with mode `0600`:
+
+```ini
+[profile bedrock]
+role_arn = YOUR_BEDROCK_ROLE_ARN
+credential_source = Environment
+region = YOUR_AWS_REGION
+```
+
+Add `COMPOSE_FILE=docker-compose.yml:docker-compose.pi.yml` to the Pi's `.env`
+so ordinary `docker compose` commands use the Pi-specific configuration.
+Set `DOMAIN_CLIENT` and `DOMAIN_SERVER` to your chosen origin. Passkeys require
+HTTPS outside localhost; set `ALLOW_PASSKEY_LOGIN=false` when using LAN HTTP.
 
 Start and inspect the stack:
 
@@ -155,47 +218,20 @@ Start and inspect the stack:
 docker compose ps
 ```
 
-The API is limited to 2 GB, its Node heap to 1.5 GB, and MongoDB to 900 MB.
-MongoDB uses a 0.5 GB WiredTiger cache and 300-second checkpoint interval.
-Create the first local administrator:
+The Node heap is limited to 1.5 GB, and MongoDB uses a 0.5 GB WiredTiger cache.
+Docker memory limits require kernel memory cgroup support; verify that support
+on the host. Create a user with registration disabled:
 
 ```bash
-docker compose exec api npm run create-user
+docker compose exec -i api npm run create-user
 ```
 
-Keep `ALLOW_REGISTRATION=false`. After signing in, enroll a passkey and 2FA,
-then enable `ENFORCE_TWO_FACTOR_AUTHENTICATION=true` locally once administrators
-are ready. Verify uploads, search, image tools, agents/tools, public links, and
-social login remain unavailable.
+The CLI displays the password while typing. When asked whether the email is
+verified, choose `Y` to avoid requiring an email server. Keep
+`ALLOW_REGISTRATION=false`; `ALLOW_UNVERIFIED_EMAIL_LOGIN=true` also permits
+unverified accounts without an email service.
 
-## 6. Install the pull-based GitHub Actions runner
-
-Deployment has no `pull_request` trigger. Only a push to `main` or an authorized
-manual dispatch can run on the Pi.
-
-Generate a short-lived repository runner registration token in GitHub settings:
-
-```bash
-cp runner/.env.example runner/.env
-chmod 600 runner/.env
-```
-
-Set `REPO_URL` and `RUNNER_TOKEN` only in `runner/.env`, then:
-
-```bash
-docker compose -f runner/docker-compose.runner.yml pull
-docker compose -f runner/docker-compose.runner.yml up -d
-```
-
-The runner is capped at 512 MB and discards container logs. Its Docker socket can
-control all host containers, so treat merged `main` as fully trusted and require
-branch protection. Renew expired registration tokens instead of using a PAT.
-
-Deployment validates YAML and Compose, confirms the encrypted mount before
-starting containers, pulls and recreates the stack, and runs the verification
-script as a hard gate.
-
-## 7. Verify zero logs and test deletion
+## 6. Verify zero logs and test deletion
 
 Run:
 
@@ -206,7 +242,7 @@ Run:
 
 The suite fails unless:
 
-- stack and runner containers use the `none` log driver and have no JSON logs;
+- stack containers use the `none` log driver and have no JSON logs;
 - API log/image directories are `tmpfs` and contain no log files;
 - logging and search flags are disabled;
 - no secondary search or vector database is running;
@@ -231,8 +267,7 @@ The intentional `latest` LibreChat tag should be reviewed against upstream ARM64
 release notes before merging:
 
 ```bash
-docker compose pull
-docker compose up -d --remove-orphans
+./scripts/deploy.sh
 ./scripts/verify-zero-logs.sh
 ```
 

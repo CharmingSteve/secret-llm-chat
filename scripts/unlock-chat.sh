@@ -31,4 +31,4 @@ cd "$repo_root"
   echo "ERROR: Create the local .env from .env.example before starting LibreChat." >&2
   exit 1
 }
-docker compose up -d
+./scripts/deploy.sh

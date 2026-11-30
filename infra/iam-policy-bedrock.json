@@ -2,18 +2,18 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AllowOnlyBedrockInferenceAndDiscovery",
+      "Sid": "AllowConfiguredBedrockModels",
       "Effect": "Allow",
       "Action": [
         "bedrock:InvokeModel",
-        "bedrock:InvokeModelWithResponseStream",
-        "bedrock:ListFoundationModels",
-        "bedrock:ListInferenceProfiles"
+        "bedrock:InvokeModelWithResponseStream"
       ],
       "Resource": [
-        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/*",
-        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::inference-profile/*",
-        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${AWS_ACCOUNT_ID}:inference-profile/*"
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/mistral.mistral-large-3-675b-instruct",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/zai.glm-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/deepseek.v3.2",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/qwen.qwen3-next-80b-a3b",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/google.gemma-3-27b-it"
       ]
     }
   ]

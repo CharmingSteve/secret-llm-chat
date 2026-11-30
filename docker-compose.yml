@@ -16,8 +16,9 @@ services:
       MONGO_URI: mongodb://mongodb:27017/LibreChat
       LIBRECHAT_TEMP_CREDENTIALS_PATH: /app/data/.env.temp
       NODE_OPTIONS: --max-old-space-size=1536
+      AWS_CONFIG_FILE: /app/bedrock-aws-config
     ports:
-      - "127.0.0.1:3080:3080"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-3080}:3080"
     networks:
       - egress
       - backend
@@ -32,17 +33,18 @@ services:
       - ALL
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
-      - /app/data:rw,noexec,nosuid,nodev,size=64m,mode=0700
-      - /app/api/logs:rw,noexec,nosuid,nodev,size=32m,mode=0700
-      - /app/client/public/images:rw,noexec,nosuid,nodev,size=32m,mode=0755
+      - /app/data:rw,noexec,nosuid,nodev,size=64m,mode=0700,uid=1000,gid=1000
+      - /app/api/logs:rw,noexec,nosuid,nodev,size=32m,mode=0700,uid=1000,gid=1000
+      - /app/client/public/images:rw,noexec,nosuid,nodev,size=32m,mode=0755,uid=1000,gid=1000
     volumes:
       - ./librechat.yaml:/app/librechat.yaml:ro
+      - ${BEDROCK_AWS_CONFIG_FILE:-./infra/bedrock-aws-config}:/app/bedrock-aws-config:ro
     logging:
       driver: "none"
     healthcheck:
       test:
         - CMD-SHELL
-        - node -e "fetch('http://127.0.0.1:3080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        - node -e "fetch('http://127.0.0.1:3080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 30s
       timeout: 5s
       retries: 10

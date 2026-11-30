@@ -44,11 +44,8 @@ fileConfig:
 endpoints:
   bedrock:
     models:
-      - global.anthropic.claude-sonnet-4-5-20250929-v1:0
-      - global.anthropic.claude-haiku-4-5-20251001-v1:0
-      - amazon.nova-pro-v1:0
-telemetry:
-  rum:
-    enabled: false
-    sessionReplay:
-      enabled: false
+      - mistral.mistral-large-3-675b-instruct
+      - zai.glm-5
+      - deepseek.v3.2
+      - qwen.qwen3-next-80b-a3b
+      - google.gemma-3-27b-it
