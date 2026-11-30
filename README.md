@@ -164,11 +164,46 @@ sudo chown 999:999 /mnt/secure-chat/mongodb
 ```
 
 The database directory is bind-mounted into the container, so recreating a
-container or rebooting does not delete its data. Containers do not automatically
-start after reboot: this prevents them writing to an unencrypted directory while
-the LUKS volume is locked.
+container or rebooting does not delete its data. The Pi Compose configuration
+uses `restart: unless-stopped`; configure the Docker startup guard below before
+deploying it, so Docker cannot start while the encrypted volume is locked.
 
-After every reboot:
+### Enable unattended unlock on the Pi
+
+This stores an additional LUKS key on the same Pi as the encrypted volume.
+Someone who obtains its storage can obtain the key, so this weakens protection
+against theft. Keep the existing passphrase as a separate recovery method.
+Docker will fail to start, including for unrelated containers, if unlocking or
+mount verification fails.
+
+On the Pi, from the deployment directory, create and enroll a new root-only
+key. The `luksAddKey` command prompts for the existing LUKS passphrase:
+
+```bash
+sudo install -d -m 0700 /etc/secure-chat
+sudo sh -c 'umask 077; set -C; head -c 64 /dev/urandom > /etc/secure-chat/key'
+sudo cryptsetup luksAddKey /opt/secure-chat.luks /etc/secure-chat/key
+sudo cryptsetup open --test-passphrase --key-file /etc/secure-chat/key /opt/secure-chat.luks
+```
+
+Do not overwrite or delete an existing key on a retry. If enrollment fails,
+resolve the error before continuing. Install the root-owned Docker startup guard:
+
+```bash
+sudo install -m 0755 scripts/auto-unlock-chat.sh /usr/local/sbin/secure-chat-auto-unlock
+sudo install -d -m 0755 /etc/systemd/system/docker.service.d
+sudo install -m 0644 systemd/docker-secure-chat.conf /etc/systemd/system/docker.service.d/secure-chat.conf
+sudo systemctl daemon-reload
+sudo /usr/local/sbin/secure-chat-auto-unlock
+```
+
+The guard runs before the Docker daemon starts and refuses to start it unless
+the expected encrypted mount and database directory are available. Install it
+before enabling the restart policies. A manually stopped container remains
+stopped until started manually. Locking the volume is temporary: the next
+Docker startup unlocks it again.
+
+For manual unlock and deployment:
 
 ```bash
 ./scripts/unlock-chat.sh
