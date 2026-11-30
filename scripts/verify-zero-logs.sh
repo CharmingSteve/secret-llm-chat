@@ -56,14 +56,15 @@ container_id() {
 
 api_id="$(container_id api)"
 mongodb_id="$(container_id mongodb)"
-if [[ -n "$api_id" && -n "$mongodb_id" ]]; then
-  pass "LibreChat API and MongoDB containers are running"
+ollama_id="$(container_id ollama)"
+if [[ -n "$api_id" && -n "$mongodb_id" && -n "$ollama_id" ]]; then
+  pass "LibreChat API, MongoDB, and Ollama containers are running"
 else
-  fail "Both api and mongodb must be running before verification"
+  fail "API, MongoDB, and Ollama must be running before verification"
 fi
 
 container_ids=()
-for service in api mongodb; do
+for service in api mongodb ollama; do
   id="$(container_id "$service")"
   [[ -n "$id" ]] && container_ids+=("$id")
 done

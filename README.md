@@ -1,8 +1,8 @@
 # Private LibreChat on ARM64 Linux
 
-An ARM64, Bedrock-only LibreChat deployment for Raspberry Pi. MongoDB data is
-stored in a LUKS2 volume; the OS, boot partition, and `.env` are not encrypted.
-LibreChat and MongoDB discard container logs.
+An ARM64 LibreChat deployment for Raspberry Pi with Bedrock and a local Ollama
+model. MongoDB data is stored in a LUKS2 volume; the OS, boot partition, and
+`.env` are not encrypted. Containers discard logs.
 
 > **Public repository warning:** Never commit `.env`, cloud credentials, private
 > keys, WireGuard keys, passwords, account identifiers, or
@@ -19,7 +19,8 @@ WireGuard VPN (recommended)
       v
 +------------ Raspberry Pi -----------------------------------------+
 | LibreChat (LAN:3080) <-------> MongoDB (CPU emulated on Pi 4)      |
-|                                    |                              |
+|        |                           |                              |
+|        +------> Ollama             |                              |
 |                         /mnt/secure-chat/mongodb                  |
 |                                    |                              |
 |                       LUKS2 /opt/secure-chat.luks                 |
@@ -32,8 +33,9 @@ Amazon Bedrock
 
 The deployment script binds port 3080 to the default interface's private IPv4
 address, not all interfaces. HTTP does not encrypt passwords or chat traffic:
-use it only on a trusted LAN, or configure HTTPS through a reverse proxy. The
-stack contains only `api` and `mongodb`.
+use it only on a trusted LAN, or configure HTTPS through a reverse proxy.
+Ollama is reachable only from the internal Docker network; it has no published
+host port.
 
 ## 1. Protect the public repository
 
@@ -230,6 +232,34 @@ The CLI displays the password while typing. When asked whether the email is
 verified, choose `Y` to avoid requiring an email server. Keep
 `ALLOW_REGISTRATION=false`; `ALLOW_UNVERIFIED_EMAIL_LOGIN=true` also permits
 unverified accounts without an email service.
+
+`REFRESH_TOKEN_EXPIRY=2592000000` keeps a new login valid for up to 30 days.
+After changing this value, sign in again to create a session with the new
+expiry. Use a trusted device and HTTPS or a VPN: a stolen session can otherwise
+remain usable until it expires or is revoked.
+
+### Local model
+
+Select **Ollama / Local Llama 3.2 3B** in LibreChat to use
+`huihui_ai/llama3.2-abliterate:3b` locally instead of Bedrock. The Q4_K_M model
+is approximately 2.2 GB and runs on the Pi's CPU; responses can be slow. Its
+context defaults to 2,048 tokens to reduce memory use, and only one generation
+runs at a time. It does not have a separate thinking mode.
+
+The **Ollama Qwen / Local Qwen** endpoint also offers the abliterated
+Qwen3 1.7B (about 1.1 GB) and Qwen3.5 2B (about 1.9 GB) models, with thinking
+disabled. Only one model is kept loaded at a time; switching models requires
+loading the new one. These are experimental third-party modifications, not a
+guarantee of response quality.
+
+The deployment script downloads the models and verifies their pinned manifests
+on first use. The temporary downloader has internet access only while retrieving
+model files; the running Ollama service uses an internal Docker network and cloud
+features are disabled. Model files are stored under `data/ollama` on the host
+and bind-mounted into Ollama at `/models`, so they survive container recreation.
+The host filesystem is unencrypted; chat history remains in encrypted MongoDB.
+Ollama loads weights into RAM for inference. Host swap is not encrypted by this
+project and could contain memory from running processes.
 
 ## 6. Verify zero logs and test deletion
 
