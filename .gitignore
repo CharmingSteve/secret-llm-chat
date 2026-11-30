@@ -1,7 +1,7 @@
 .env
 .env.*
 !.env.example
-!runner/.env.example
+.bedrock-aws-config
 *.pem
 *.key
 *.luks
@@ -10,16 +10,9 @@
 *.pfx
 .credentials*
 *.credentials
-.runner
 data/
 data-node/
 backups/
-runner/.env
-runner/.runner
-runner/.credentials*
-runner/_diag/
-runner/_work/
-runner/credentials/
 *.log
 *.sqlite
 *.db

@@ -1,0 +1,21 @@
+services:
+  api:
+    restart: "no"
+
+  mongodb:
+    restart: "no"
+    user: "999:999"
+    entrypoint:
+      - /usr/local/bin/qemu-aarch64-static
+      - -cpu
+      - max
+      - /usr/bin/mongod
+    command:
+      - --noauth
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB
+      - "0.5"
+      - --wiredTigerEngineConfigString=checkpoint=(wait=300)
+    cap_add: !reset []
+    volumes:
+      - /usr/bin/qemu-aarch64-static:/usr/local/bin/qemu-aarch64-static:ro

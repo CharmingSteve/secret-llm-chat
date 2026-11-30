@@ -25,6 +25,31 @@ fail() {
   printf 'FAIL: %s\n' "$1" >&2
   ((failures += 1))
 }
+
+if python3 - <<'PY'
+import sys
+import yaml
+
+with open("librechat.yaml", encoding="utf-8") as file:
+    config = yaml.safe_load(file)
+
+def has_guardrail(value):
+    if isinstance(value, dict):
+        return "guardrailConfig" in value or any(has_guardrail(item) for item in value.values())
+    if isinstance(value, list):
+        return any(has_guardrail(item) for item in value)
+    return False
+
+models = config.get("endpoints", {}).get("bedrock", {}).get("models", [])
+if has_guardrail(config) or not models or any("anthropic.claude" in model.lower() for model in models):
+    sys.exit(1)
+PY
+then
+  pass "LibreChat configuration has no guardrailConfig or Claude model defaults"
+else
+  fail "Could not verify guardrail and model configuration (requires python3-yaml)"
+fi
+
 container_id() {
   docker compose ps -q --status running "$1" 2>/dev/null || true
 }
@@ -42,10 +67,6 @@ for service in api mongodb; do
   id="$(container_id "$service")"
   [[ -n "$id" ]] && container_ids+=("$id")
 done
-while IFS= read -r runner_id; do
-  [[ -n "$runner_id" ]] && container_ids+=("$runner_id")
-done < <(docker ps -q --filter label=com.docker.compose.project=secret-llm-chat-runner 2>/dev/null || true)
-
 host_container_dir="${DOCKER_CONTAINER_DIR:-/var/lib/docker/containers}"
 [[ -d "$host_container_dir" ]] || fail "Docker metadata directory is not readable: $host_container_dir"
 for id in "${container_ids[@]}"; do

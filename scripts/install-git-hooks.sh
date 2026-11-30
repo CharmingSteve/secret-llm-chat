@@ -10,11 +10,11 @@ set -Eeuo pipefail
 
 blocked_files="$(
   git diff --cached --name-only --diff-filter=ACMR |
-    grep -E '(^|/)\.env$|(^|/)\.credentials|\.credentials$|(^|/)\.runner$' || true
+    grep -E '(^|/)\.env$|(^|/)\.credentials|\.credentials$' || true
 )"
 tracked_env="$(git ls-files | grep -E '(^|/)\.env$' || true)"
 if [[ -n "$blocked_files" || -n "$tracked_env" ]]; then
-  echo "ERROR: Refusing to commit credential or runner state:" >&2
+  echo "ERROR: Refusing to commit credential state:" >&2
   printf '%s\n' "$blocked_files" "$tracked_env" | sed '/^$/d' >&2
   exit 1
 fi
