@@ -2,6 +2,7 @@ version: 1.3.19
 cache: false
 includedTools: []
 interface:
+  contextCost: true
   fileSearch: false
   webSearch: false
   prompts:
@@ -19,6 +20,39 @@ interface:
     share: false
     public: false
     snapshotFiles: false
+modelSpecs:
+  list:
+    - name: mistral-large-3
+      label: Mistral Large 3 (64K)
+      description: Large-context instruction model with nuanced, empathetic conversation.
+      preset:
+        endpoint: bedrock
+        model: mistral.mistral-large-3-675b-instruct
+        maxContextTokens: 64000
+    - name: claude-sonnet-4
+      label: Claude Sonnet 4 (64K)
+      description: Strong emotional nuance and long-context conversational reasoning.
+      preset:
+        endpoint: bedrock
+        model: anthropic.claude-sonnet-4-20250514-v1:0
+        maxContextTokens: 64000
+    - name: nova-pro
+      label: Amazon Nova Pro (64K)
+      description: Cost-efficient large-context instruction model for natural dialogue.
+      preset:
+        endpoint: bedrock
+        model: amazon.nova-pro-v1:0
+        maxContextTokens: 64000
+summarization:
+  enabled: true
+  provider: bedrock
+  model: amazon.nova-lite-v1:0
+  maxSummaryTokens: 1500
+  trigger:
+    type: token_ratio
+    value: 0.75
+  retainRecent:
+    turns: 20
 registration:
   socialLogins: []
 fileConfig:
@@ -45,6 +79,8 @@ endpoints:
   bedrock:
     models:
       - mistral.mistral-large-3-675b-instruct
+      - anthropic.claude-sonnet-4-20250514-v1:0
+      - amazon.nova-pro-v1:0
       - zai.glm-5
       - deepseek.v3.2
       - qwen.qwen3-next-80b-a3b
