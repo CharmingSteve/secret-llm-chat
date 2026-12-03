@@ -218,7 +218,16 @@ dm-crypt mapping. Before maintenance or shutdown:
 
 ## 5. Configure and deploy LibreChat
 
-Create the local-only environment file:
+Keep exactly one Pi deployment worktree at `~/secret-llm-chat`. Do not create a
+second copy for running LibreChat; the repository, `.env`, Bedrock config, and
+local model store must all be in that directory. Run all deployment commands
+from it:
+
+```bash
+cd "$HOME/secret-llm-chat"
+```
+
+The `.env` file is local-only and must remain in this directory:
 
 ```bash
 cp .env.example .env
@@ -328,10 +337,11 @@ The destructive part affects only a unique UUID canary, but compaction briefly
 locks each collection. Run it in a quiet period. Schedule weekly compaction:
 
 ```cron
-0 3 * * 0 cd /path/to/secret-llm-chat && ./scripts/compact-db.sh >> /dev/null 2>&1
+0 3 * * 0 cd "$HOME/secret-llm-chat" && ./scripts/compact-db.sh >> /dev/null 2>&1
 ```
 
-Replace the path only in the Pi's local crontab.
+This assumes the deployment is owned by the Pi user's account and is located at
+`~/secret-llm-chat`.
 
 ## Maintenance
 
