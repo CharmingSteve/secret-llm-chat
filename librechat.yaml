@@ -29,12 +29,12 @@ modelSpecs:
         endpoint: bedrock
         model: mistral.mistral-large-3-675b-instruct
         maxContextTokens: 64000
-    - name: claude-sonnet-4
-      label: Claude Sonnet 4 (64K)
+    - name: claude-sonnet-4-6
+      label: Claude Sonnet 4.6 (64K)
       description: Strong emotional nuance and long-context conversational reasoning.
       preset:
         endpoint: bedrock
-        model: anthropic.claude-sonnet-4-20250514-v1:0
+        model: anthropic.claude-sonnet-4-6
         maxContextTokens: 64000
     - name: nova-pro
       label: Amazon Nova Pro (64K)
@@ -79,7 +79,7 @@ endpoints:
   bedrock:
     models:
       - mistral.mistral-large-3-675b-instruct
-      - anthropic.claude-sonnet-4-20250514-v1:0
+      - anthropic.claude-sonnet-4-6
       - amazon.nova-pro-v1:0
       - zai.glm-5
       - deepseek.v3.2
