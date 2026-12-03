@@ -32,8 +32,11 @@ Amazon Bedrock
 ```
 
 The deployment script binds port 3080 to the default interface's private IPv4
-address, not all interfaces. HTTP does not encrypt passwords or chat traffic:
-use it only on a trusted LAN, or configure HTTPS through a reverse proxy.
+address. The Pi Compose override defaults to `0.0.0.0:3080`, so a direct
+`docker compose up -d` after configuration remains reachable on the trusted LAN.
+Set `HOST_BIND_ADDRESS` to the Pi's private IPv4 address for the narrower bind.
+HTTP does not encrypt passwords or chat traffic: use it only on a trusted LAN, or
+configure HTTPS through a reverse proxy.
 Ollama is reachable only from the internal Docker network; it has no published
 host port.
 
@@ -243,10 +246,21 @@ credential_source = Environment
 region = YOUR_AWS_REGION
 ```
 
-Add `COMPOSE_FILE=docker-compose.yml:docker-compose.pi.yml` to the Pi's `.env`
-so ordinary `docker compose` commands use the Pi-specific configuration.
+The `.env.example` Pi default includes
+`COMPOSE_FILE=docker-compose.yml:docker-compose.pi.yml`, so ordinary
+`docker compose` commands use the Pi-specific configuration. Existing Pi
+deployments must add it once if their `.env` predates this setting.
+Keep `HOST_BIND_ADDRESS=0.0.0.0` for LAN-wide reachability, or replace it with the
+Pi's private IPv4 address before deployment for a narrower bind.
 Set `DOMAIN_CLIENT` and `DOMAIN_SERVER` to your chosen origin. Passkeys require
 HTTPS outside localhost; set `ALLOW_PASSKEY_LOGIN=false` when using LAN HTTP.
+
+The two configured emotional/conversational Bedrock models, Claude Sonnet 4.6 and
+Amazon Nova Pro, must be enabled in the Bedrock account and included in the IAM
+role policy by the deployment's `infra/setup-bedrock-iam.sh` script. The runtime
+model allowlist is stored in `.env`; newly copied environments already include
+them. Existing deployments must update `BEDROCK_AWS_MODELS` from `.env.example`
+without copying secret values.
 
 Start and inspect the stack:
 

@@ -59,6 +59,13 @@ creds_iv="$(openssl rand -hex 16)"
 
 while IFS= read -r line; do
   case "$line" in
+    COMPOSE_FILE=*)
+      if [[ "$(uname -s)" == "Darwin" ]]; then
+        printf 'COMPOSE_FILE=docker-compose.yml\n'
+      else
+        printf '%s\n' "$line"
+      fi
+      ;;
     DATA_DIR=*)
       if [[ "$(uname -s)" == "Darwin" ]]; then
         printf 'DATA_DIR=./data/mongodb\n'
@@ -66,7 +73,20 @@ while IFS= read -r line; do
         printf '%s\n' "$line"
       fi
       ;;
-    HOST_PORT=*) printf 'HOST_PORT=3081\n' ;;
+    HOST_BIND_ADDRESS=*)
+      if [[ "$(uname -s)" == "Darwin" ]]; then
+        printf 'HOST_BIND_ADDRESS=127.0.0.1\n'
+      else
+        printf '%s\n' "$line"
+      fi
+      ;;
+    HOST_PORT=*)
+      if [[ "$(uname -s)" == "Darwin" ]]; then
+        printf 'HOST_PORT=3081\n'
+      else
+        printf '%s\n' "$line"
+      fi
+      ;;
     JWT_SECRET=*) printf 'JWT_SECRET=%s\n' "$jwt_secret" ;;
     JWT_REFRESH_SECRET=*) printf 'JWT_REFRESH_SECRET=%s\n' "$jwt_refresh_secret" ;;
     CREDS_KEY=*) printf 'CREDS_KEY=%s\n' "$creds_key" ;;

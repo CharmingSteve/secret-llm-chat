@@ -28,10 +28,10 @@ readonly region="${BEDROCK_AWS_DEFAULT_REGION:-$(aws configure get region)}"
   exit 1
 }
 
-printf 'Available Mistral, DeepSeek, Qwen and Z.AI models in %s:\n' "$region"
+printf 'Available Anthropic, Amazon, Mistral, DeepSeek, Qwen and Z.AI models in %s:\n' "$region"
 aws bedrock list-foundation-models --region "$region" --output json |
   jq -r '.modelSummaries[] |
-    select(.providerName == "Mistral AI" or .providerName == "DeepSeek" or .providerName == "Qwen" or .providerName == "Z.AI") |
+    select(.providerName == "Anthropic" or .providerName == "Amazon" or .providerName == "Mistral AI" or .providerName == "DeepSeek" or .providerName == "Qwen" or .providerName == "Z.AI") |
     select(.modelLifecycle.status == "ACTIVE") |
     [.modelId, .modelName] | @tsv'
 printf '%s\n' \

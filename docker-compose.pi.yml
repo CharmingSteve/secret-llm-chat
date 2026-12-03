@@ -1,6 +1,8 @@
 services:
   api:
     restart: unless-stopped
+    ports: !override
+      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_PORT:-3080}:3080"
 
   mongodb:
     restart: unless-stopped

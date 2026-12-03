@@ -10,6 +10,9 @@
       ],
       "Resource": [
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/mistral.mistral-large-3-675b-instruct",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/anthropic.claude-sonnet-4-6",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/amazon.nova-pro-v1:0",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/amazon.nova-lite-v1:0",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/zai.glm-5",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/deepseek.v3.2",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/qwen.qwen3-next-80b-a3b",
