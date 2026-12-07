@@ -349,6 +349,69 @@ Replace the path only in the Pi's local crontab.
 
 ## Maintenance
 
+### Troubleshooting login failures
+
+If the login page rejects an existing local account, first check MongoDB rather
+than changing the password, creating another user, or regenerating the JWT and
+credential secrets. LibreChat can still answer `/health` while its authentication
+backend is unavailable because that endpoint does not guarantee that MongoDB is
+reachable.
+
+An observed Pi failure mode is that Docker reports the MongoDB container as
+`running (unhealthy)` while its recorded container PID no longer exists. The
+health check cannot execute (`cannot exec in a stopped state`), and LibreChat
+cannot read the user record. `restart: unless-stopped` does not recover this
+state because Docker still considers the container to be running.
+
+Check the encrypted storage before restarting anything:
+
+```bash
+sudo cryptsetup status secure_chat
+findmnt -no SOURCE,TARGET,FSTYPE,OPTIONS -T /mnt/secure-chat
+df -h /mnt/secure-chat
+```
+
+The mount source must be `/dev/mapper/secure_chat`, and the target must be
+`/mnt/secure-chat`. If the mapping or mount is missing, recover it with
+`./scripts/unlock-chat.sh`; do not recreate the LUKS volume or database
+directory.
+
+Then distinguish a container-state failure from a storage failure:
+
+```bash
+mongodb_id="$(docker compose ps -q mongodb)"
+test -n "$mongodb_id"
+docker inspect --format 'status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{end}} pid={{.State.Pid}}' "$mongodb_id"
+pid="$(docker inspect --format '{{.State.Pid}}' "$mongodb_id")"
+test -d "/proc/$pid"
+docker exec "$mongodb_id" mongosh --quiet \
+  --eval 'db.adminCommand({ping:1}).ok' admin
+```
+
+If `/proc/$pid` is absent, or `docker exec` reports a stopped state while Docker
+reports the container as running, restart only the MongoDB container:
+
+```bash
+docker compose restart mongodb
+```
+
+MongoDB runs under QEMU on the Pi, so startup can take longer than on x86.
+Re-run the `docker exec ... ping` check until it returns `1`, then confirm the
+container becomes healthy:
+
+```bash
+docker compose ps mongodb
+```
+
+Do not remove the container, recreate the Compose project with `-v`, format the
+LUKS volume, delete `/mnt/secure-chat/mongodb`, or change `JWT_SECRET` as part
+of this recovery. Those actions do not repair a stale process state and can
+destroy credentials, chats, or existing sessions. After MongoDB reports
+healthy, sign in again with the existing account. If MongoDB is healthy and the
+database still cannot answer the ping, investigate the encrypted mount and
+WiredTiger files without enabling chat logs or copying database contents off
+the secured volume.
+
 The intentional `latest` LibreChat tag should be reviewed against upstream ARM64
 release notes before merging:
 
