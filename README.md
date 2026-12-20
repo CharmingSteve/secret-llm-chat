@@ -86,7 +86,11 @@ BEDROCK_AWS_DEFAULT_REGION=YOUR_AWS_REGION ./infra/setup-bedrock-iam.sh
 ```
 
 The script creates `librechat-bedrock-svc` and `librechat-pi-bedrock`. The user
-can assume only that role; the role can invoke only the models in the policy.
+can assume only that role. The role has only `bedrock:InvokeModel` and
+`bedrock:InvokeModelWithResponseStream` permissions, restricted to the exact
+regional model ARNs, global inference-profile ARNs, and profile destination
+model ARNs in `infra/iam-policy-bedrock.json`. The role has no IAM, Marketplace,
+model-discovery, logging, or guardrail permissions.
 The script does not create an access key. Create one separately and transfer its
 values securely to the Pi's ignored `.env`; AWS cannot reveal the secret again.
 
@@ -107,12 +111,32 @@ the role:
 
 ### Model access and presets
 
-The configured models were checked in `us-east-1`: Mistral Large 3, GLM 5,
-DeepSeek V3.2, Qwen3 Next 80B, and Gemma 3 27B. AWS marked DeepSeek R1 and
-Llama 4 Maverick legacy and denied access because they had not recently been used
-by the account tested. Qwen3 235B Instruct and Gemma 4 were not in that region's
-catalog; the listed Qwen and Gemma models are substitutes. Verify availability
-for your region before changing the list:
+The configured models are checked in `us-east-1`. Global inference profiles are
+preferred whenever available; regional foundation models are used only when
+Bedrock does not publish a global profile. The requested model mapping and IAM
+routing are:
+
+| Model | Bedrock model or profile ID | IAM resource type |
+| --- | --- | --- |
+| Claude Sonnet 5.5 | `global.anthropic.claude-sonnet-5-5` | Global profile plus destination model ARNs |
+| Amazon Nova Pro | `amazon.nova-pro-v1:0` | Regional foundation model ARN |
+| GLM 4.7 | `zai.glm-4.7` | Regional foundation model ARN |
+| Claude Haiku 5.5 | `global.anthropic.claude-haiku-5-5` | Global profile plus destination model ARNs |
+| GPT-OSS 120B | `openai.gpt-oss-120b-1:0` | Regional foundation model ARN |
+| GPT-6 Luna | `global.openai.gpt-6-luna` | Global profile plus destination model ARNs |
+| MiniMax M2.5 | `minimax.minimax-m2.5` | Regional foundation model ARN |
+| Kimi K3.1 | `global.moonshotai.kimi-k3.1` | Global profile plus destination model ARNs |
+
+The IAM template uses `${BEDROCK_AWS_DEFAULT_REGION}` and
+`${BEDROCK_AWS_ACCOUNT_ID}` placeholders, both replaced by
+`infra/setup-bedrock-iam.sh`. Global profiles must authorize both the
+account-scoped profile ARN and the exact destination model ARNs returned by
+`aws bedrock get-inference-profile`. Regional models authorize only the
+foundation model ARN in the configured region. Mistral Large 3, Nova Lite
+(summarization), DeepSeek V3.2, Qwen3 Next 80B, and Gemma 3 27B remain restricted
+to their configured regional model ARNs.
+
+Verify availability for your region before changing the list:
 
 ```bash
 aws bedrock list-foundation-models --region YOUR_AWS_REGION --output table
@@ -255,12 +279,11 @@ Pi's private IPv4 address before deployment for a narrower bind.
 Set `DOMAIN_CLIENT` and `DOMAIN_SERVER` to your chosen origin. Passkeys require
 HTTPS outside localhost; set `ALLOW_PASSKEY_LOGIN=false` when using LAN HTTP.
 
-The two configured emotional/conversational Bedrock models, Claude Sonnet 4.6 and
-Amazon Nova Pro, must be enabled in the Bedrock account and included in the IAM
-role policy by the deployment's `infra/setup-bedrock-iam.sh` script. The runtime
+The configured Bedrock models must be enabled in the Bedrock account and
+included in the IAM role policy by `infra/setup-bedrock-iam.sh`. The runtime
 model allowlist is stored in `.env`; newly copied environments already include
-them. Existing deployments must update `BEDROCK_AWS_MODELS` from `.env.example`
-without copying secret values.
+the full list. Existing deployments must update `BEDROCK_AWS_MODELS` from
+`.env.example` without copying secret values.
 
 Start and inspect the stack:
 
