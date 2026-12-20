@@ -159,6 +159,15 @@ the restricted policy does not grant. Use the operator profile for discovery.
 Cross-region inference profiles also require permissions for their destination
 model ARNs; check those destinations and update the policy before using them.
 
+When changing the model catalog, preserve the existing `librechat.yaml`
+structure. Keep `interface.modelSelect`, `interface.parameters`, and
+`interface.presets` enabled; do not add `modelSpecs`; and update model IDs only
+inside `endpoints.bedrock.models` and the existing `endpoints.custom` model
+lists. The ordinary endpoint lists are required to expose both Bedrock and the
+local Ollama/Qwen models in the selector. After every model-list edit, verify
+that both `huihui_ai/qwen3-abliterated:1.7b` and
+`huihui_ai/qwen3.5-abliterated:2b` remain under the `Ollama Qwen` endpoint.
+
 To save a creative-writing preset, select a model in LibreChat, open its
 parameters, and enter a neutral system prompt such as "Help me write fictional
 stories in a clear, matter-of-fact style." Save it as a preset and select it for
