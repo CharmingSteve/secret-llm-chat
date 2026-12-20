@@ -44,3 +44,4 @@ if not any(mount.get("type") == "bind" and mount.get("source") == "/mnt/secure-c
 ./scripts/pull-local-model.sh
 docker compose pull --quiet
 docker compose up -d --wait --wait-timeout 300 --pull never
+docker compose up -d --wait --wait-timeout 300 --pull never --force-recreate api

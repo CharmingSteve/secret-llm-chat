@@ -452,6 +452,12 @@ release notes before merging:
 ./scripts/verify-zero-logs.sh
 ```
 
+The deployment script recreates only the `api` container after the stack is
+healthy. This is required because `librechat.yaml` is bind-mounted as a single
+file and replacing it on the host leaves an existing container attached to the
+old file inode until the API container is recreated. MongoDB and Ollama are not
+recreated by this step.
+
 Do not copy the LUKS file to unencrypted storage or run privileged diagnostics
 against its contents. Monitor free space, temperature, power, RAM, and filesystem
 health without retaining chat content.
