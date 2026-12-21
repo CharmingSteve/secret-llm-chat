@@ -104,7 +104,8 @@ endpoints:
     apiKey: vllm
     baseURL: http://192.168.88.218:8000/v1/
     models:
-      default: []
+      default:
+      - /models/inference/coder-abliterated-1.5b
       fetch: true
     titleConvo: true
     modelDisplayLabel: XPS GPU
