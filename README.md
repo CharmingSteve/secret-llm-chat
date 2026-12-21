@@ -329,6 +329,7 @@ Choose an endpoint and model in the model selector:
 | Ollama / Local Llama 3.2 3B | `huihui_ai/llama3.2-abliterate:3b` | 2.2 GB | 0.8–1.2 tokens/sec |
 | Ollama Qwen / Local Qwen | `huihui_ai/qwen3-abliterated:1.7b` | 1.1 GB | 1.2–1.5 tokens/sec |
 | Ollama Qwen / Local Qwen | `huihui_ai/qwen3.5-abliterated:2b` | 1.9 GB | about 1.2 tokens/sec |
+| XPS vLLM / XPS GPU | discovered from `http://192.168.88.218:8000/v1/models` | varies | faster, GPU-backed |
 
 These are short tests on an 8 GB Pi 4, not comprehensive quality benchmarks;
 speed varies with prompt length and system load. The models are experimental
