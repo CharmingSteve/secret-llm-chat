@@ -28,10 +28,10 @@ readonly region="${BEDROCK_AWS_DEFAULT_REGION:-$(aws configure get region)}"
   exit 1
 }
 
-printf 'Available Anthropic, Amazon, Mistral, DeepSeek, Qwen and Z.AI models in %s:\n' "$region"
+printf 'Available configured-provider models in %s:\n' "$region"
 aws bedrock list-foundation-models --region "$region" --output json |
   jq -r '.modelSummaries[] |
-    select(.providerName == "Anthropic" or .providerName == "Amazon" or .providerName == "Mistral AI" or .providerName == "DeepSeek" or .providerName == "Qwen" or .providerName == "Z.AI") |
+    select(.providerName == "Anthropic" or .providerName == "Amazon" or .providerName == "Mistral AI" or .providerName == "DeepSeek" or .providerName == "Qwen" or .providerName == "Z.AI" or .providerName == "OpenAI" or .providerName == "MiniMax" or .providerName == "Moonshot AI") |
     select(.modelLifecycle.status == "ACTIVE") |
     [.modelId, .modelName] | @tsv'
 printf '%s\n' \
@@ -41,6 +41,7 @@ printf '%s\n' \
 
 policy_document="$(sed \
   -e "s/\${BEDROCK_AWS_DEFAULT_REGION}/${region}/g" \
+  -e "s/\${BEDROCK_AWS_ACCOUNT_ID}/${account_id}/g" \
   "$POLICY_FILE")"
 tmp_policy="$(mktemp)"
 tmp_trust="$(mktemp)"

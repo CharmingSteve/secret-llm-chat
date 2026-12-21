@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AllowConfiguredBedrockModels",
+      "Sid": "AllowRegionalBedrockModels",
       "Effect": "Allow",
       "Action": [
         "bedrock:InvokeModel",
@@ -10,13 +10,46 @@
       ],
       "Resource": [
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/mistral.mistral-large-3-675b-instruct",
-        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/anthropic.claude-sonnet-4-6",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/amazon.nova-pro-v1:0",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/amazon.nova-lite-v1:0",
-        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/zai.glm-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/zai.glm-4.7",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/openai.gpt-oss-120b-1:0",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/minimax.minimax-m2.5",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/deepseek.v3.2",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/qwen.qwen3-next-80b-a3b",
         "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/google.gemma-3-27b-it"
+      ]
+    },
+    {
+      "Sid": "AllowGlobalBedrockProfiles",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${BEDROCK_AWS_ACCOUNT_ID}:inference-profile/global.anthropic.claude-sonnet-5-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${BEDROCK_AWS_ACCOUNT_ID}:inference-profile/global.anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${BEDROCK_AWS_ACCOUNT_ID}:inference-profile/global.openai.gpt-6-luna",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}:${BEDROCK_AWS_ACCOUNT_ID}:inference-profile/global.moonshotai.kimi-k3.1"
+      ]
+    },
+    {
+      "Sid": "AllowGlobalBedrockProfileDestinations",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-5-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/anthropic.claude-sonnet-5-5",
+        "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:::foundation-model/openai.gpt-6-luna",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/openai.gpt-6-luna",
+        "arn:aws:bedrock:::foundation-model/moonshotai.kimi-k3.1",
+        "arn:aws:bedrock:${BEDROCK_AWS_DEFAULT_REGION}::foundation-model/moonshotai.kimi-k3.1"
       ]
     }
   ]
