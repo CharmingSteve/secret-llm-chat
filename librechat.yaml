@@ -107,5 +107,22 @@ endpoints:
       default:
       - /models/inference/coder-abliterated-1.5b
       fetch: true
+    tokenConfig:
+      Qwen/Qwen3-0.6B:
+        prompt: 0
+        completion: 0
+        context: 4096
+      /models/inference/coder-abliterated-1.5b:
+        prompt: 0
+        completion: 0
+        context: 2048
+      /models/inference/josiefied-abliterated-1.5b:
+        prompt: 0
+        completion: 0
+        context: 2048
+      /models/inference/coder-abliterated-0.5b:
+        prompt: 0
+        completion: 0
+        context: 2048
     titleConvo: true
     modelDisplayLabel: XPS GPU
