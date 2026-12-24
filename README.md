@@ -505,3 +505,8 @@ Never put `.luks` data in Git, Actions artifacts, or unencrypted object storage.
 To restore, reinstall 64-bit OS Lite and Docker, run host hardening, restore the
 LUKS file with mode `0600`, provision a new `.env`, unlock, and run the full
 verification. Losing the passphrase makes the database unrecoverable by design.
+
+## License
+
+This project is licensed under the
+[GNU Affero General Public License v3](./LICENSE).
