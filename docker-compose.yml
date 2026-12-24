@@ -2,7 +2,7 @@ name: secret-llm-chat
 
 services:
   api:
-    image: ghcr.io/danny-avila/librechat:latest
+    image: ghcr.io/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
     pull_policy: always
     restart: unless-stopped
     depends_on:

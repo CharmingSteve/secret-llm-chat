@@ -9,6 +9,35 @@ model. MongoDB data is stored in a LUKS2 volume; the OS, boot partition, and
 > deployment-specific values. Enable GitHub Secret Scanning and Push Protection,
 > protect `main`, and install the local hook in every clone.
 
+## Raspberry Pi Compose command
+
+The Pi's ignored `.env` sets:
+
+```dotenv
+COMPOSE_FILE=docker-compose.yml:docker-compose.pi.yml
+```
+
+Therefore, run ordinary Compose commands from the Pi checkout:
+
+```bash
+docker compose config
+docker compose pull
+docker compose up -d
+```
+
+Compose merges [docker-compose.yml](./docker-compose.yml) with
+[docker-compose.pi.yml](./docker-compose.pi.yml). The Pi override does not
+repeat the API image; it inherits the pinned image from the base file and adds
+the Pi-specific MongoDB emulation, networking, and Ollama service. To make the
+file selection explicit instead of relying on `.env`, use:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d
+```
+
+`librechat.example.yaml` is a separate reference copy of the upstream
+LibreChat example. It is not mounted or used by this deployment.
+
 ## Architecture
 
 ```text
