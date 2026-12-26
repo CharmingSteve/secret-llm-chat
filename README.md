@@ -343,10 +343,14 @@ verified, choose `Y` to avoid requiring an email server. Keep
 `ALLOW_REGISTRATION=false`; `ALLOW_UNVERIFIED_EMAIL_LOGIN=true` also permits
 unverified accounts without an email service.
 
-`REFRESH_TOKEN_EXPIRY=2592000000` keeps a new login valid for up to 30 days.
-After changing this value, sign in again to create a session with the new
-expiry. Use a trusted device and HTTPS or a VPN: a stolen session can otherwise
-remain usable until it expires or is revoked.
+`SESSION_EXPIRY=2592000000` and `REFRESH_TOKEN_EXPIRY=2592000000` keep both the
+browser's access token and its persistent refresh cookie valid for up to 30 days.
+LibreChat refreshes short-lived access tokens, but setting only the refresh
+expiry leaves the default 15-minute access-token lifetime and can sign users out
+when a refresh attempt fails while they are typing. After changing these values,
+sign in again to create cookies and tokens with the new expiry. Use a trusted
+device and HTTPS or a VPN: a stolen session can otherwise remain usable until it
+expires or is revoked.
 
 ### Local model
 
