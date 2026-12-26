@@ -363,6 +363,14 @@ Choose an endpoint and model in the model selector:
 | Ollama Qwen / Local Qwen | `huihui_ai/qwen3-abliterated:1.7b` | 1.1 GB | 1.2–1.5 tokens/sec |
 | Ollama Qwen / Local Qwen | `huihui_ai/qwen3.5-abliterated:2b` | 1.9 GB | about 1.2 tokens/sec |
 | XPS vLLM / XPS GPU | discovered from `http://192.168.88.218:8000/v1/models` | varies | faster, GPU-backed |
+| XPS vLLM CPU / XPS CPU | discovered from `http://192.168.88.218:8001/v1/models` | varies | full-weight CPU-backed |
+
+The XPS entries are separate endpoints and do not modify the Bedrock or
+Raspberry Pi Ollama model lists. The active model displayed under each endpoint
+is discovered from that XPS vLLM port. The CPU endpoint is configured for both
+the 4B default (`/models/inference/qwen3-4b-abliterated-v2`) and the retained 8B
+model (`/models/inference/qwen3-8b-heretic`); whichever model vLLM currently
+serves is selected from LibreChat without changing the other endpoint groups.
 
 These are short tests on an 8 GB Pi 4, not comprehensive quality benchmarks;
 speed varies with prompt length and system load. The models are experimental
