@@ -1,6 +1,6 @@
 # Separate corrected version; keep the custom endpoint and interface structure intact.
 # Bedrock and Ollama models use ordinary endpoint lists.
-# XPS vLLM discovers its currently loaded model from /v1/models.
+# Each XPS vLLM endpoint discovers its currently loaded model from /v1/models.
 # Global summarization below applies across supported chat endpoints.
 # Requires a LibreChat build supporting centralized summarization.
 # Context windows are resolved by LibreChat / the provider.
@@ -126,3 +126,21 @@ endpoints:
         context: 2048
     titleConvo: true
     modelDisplayLabel: XPS GPU
+  - name: XPS vLLM CPU
+    apiKey: vllm
+    baseURL: http://192.168.88.218:8001/v1/
+    models:
+      default:
+      - /models/inference/qwen3-4b-abliterated-v2
+      fetch: true
+    tokenConfig:
+      /models/inference/qwen3-4b-abliterated-v2:
+        prompt: 0
+        completion: 0
+        context: 4096
+      /models/inference/qwen3-8b-heretic:
+        prompt: 0
+        completion: 0
+        context: 4096
+    titleConvo: true
+    modelDisplayLabel: XPS CPU
